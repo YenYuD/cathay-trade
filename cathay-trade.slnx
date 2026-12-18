@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/TradeApi.Tests/TradeApi.Tests.csproj" />
+    <Project Path="backend/TradeApi/TradeApi.csproj" />
+  </Folder>
+</Solution>
