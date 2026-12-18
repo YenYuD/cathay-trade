@@ -1,27 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import type { Order, Product, ValidateOrderResponse } from '../types'
 import ConfirmStep from './trade/ConfirmStep'
 import ResultStep from './trade/ResultStep'
 import SelectStep from './trade/SelectStep'
+import { initialTradeState, tradeReducer } from './trade/tradeReducer'
 
-type Step = 'select' | 'confirm' | 'result'
+const BACK_TO_SELECT_STATUSES = [404, 409, 410]
 
 export default function TradePage() {
   const user = useAuth()
   const navigate = useNavigate()
-  const [step, setStep] = useState<Step>('select')
-  const [products, setProducts] = useState<Product[]>([])
-  const [productId, setProductId] = useState('')
-  const [quantity, setQuantity] = useState('1')
-  const [errors, setErrors] = useState<string[]>([])
-  const [validation, setValidation] = useState<ValidateOrderResponse | null>(null)
-  const [order, setOrder] = useState<Order | null>(null)
-  const [notice, setNotice] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [state, dispatch] = useReducer(tradeReducer, initialTradeState)
   const submittingRef = useRef(false)
+  const { view } = state
 
   const handleError = useCallback(
     (err: unknown) => {
@@ -29,7 +22,7 @@ export default function TradePage() {
         navigate('/login', { replace: true })
         return
       }
-      setNotice(err instanceof ApiError ? err.message : '連線失敗，請稍後再試')
+      dispatch({ type: 'failed', message: err instanceof ApiError ? err.message : '連線失敗，請稍後再試' })
     },
     [navigate],
   )
@@ -38,79 +31,62 @@ export default function TradePage() {
     () =>
       api
         .products()
-        .then(list => {
-          setProducts(list)
-          setProductId(current => (list.some(p => p.id === current && p.stock > 0) ? current : ''))
-        })
+        .then(products => dispatch({ type: 'productsLoaded', products }))
         .catch(handleError),
     [handleError],
   )
 
   useEffect(() => {
-    api
-      .products()
-      .then(setProducts)
-      .catch(handleError)
-  }, [handleError])
+    loadProducts()
+  }, [loadProducts])
 
   async function run(action: () => Promise<void>) {
     if (submittingRef.current) {
       return
     }
     submittingRef.current = true
-    setSubmitting(true)
+    dispatch({ type: 'submitStarted' })
     try {
       await action()
     } finally {
       submittingRef.current = false
-      setSubmitting(false)
+      dispatch({ type: 'submitFinished' })
     }
   }
 
   function handleValidate() {
     return run(async () => {
-      setNotice('')
-      setErrors([])
       try {
-        const result = await api.validate(productId, Number(quantity))
-        if (result.valid) {
-          setValidation(result)
-          setStep('confirm')
-        } else {
-          setErrors(result.errors)
-        }
+        const result = await api.validate(state.productId, Number(state.quantity))
+        dispatch({ type: 'validated', result })
       } catch (err) {
         handleError(err)
       }
     })
   }
 
-  function handleConfirm() {
+  function handleConfirm(checkoutId: string) {
     return run(async () => {
-      setNotice('')
       try {
-        const placed = await api.placeOrder(validation!.checkoutId!)
-        setOrder(placed)
-        setStep('result')
+        const order = await api.placeOrder(checkoutId)
+        dispatch({ type: 'placed', order })
       } catch (err) {
         if (err instanceof ApiError && err.status === 429) {
-          setNotice('請求過於頻繁，請稍後再試')
+          dispatch({ type: 'failed', message: '請求過於頻繁，請稍後再試' })
+          return
+        }
+        if (err instanceof ApiError && BACK_TO_SELECT_STATUSES.includes(err.status)) {
+          dispatch({ type: 'failed', message: err.message, backToSelect: true })
+          await loadProducts()
           return
         }
         handleError(err)
-        if (err instanceof ApiError && [404, 409, 410].includes(err.status)) {
-          setStep('select')
-          await loadProducts()
-        }
       }
     })
   }
 
   function handleAgain() {
-    setOrder(null)
-    setValidation(null)
-    setNotice('')
-    setStep('select')
+    dispatch({ type: 'again' })
     loadProducts()
   }
 
@@ -130,29 +106,29 @@ export default function TradePage() {
           </button>
         </div>
       </header>
-      {step === 'select' && (
+      {view.step === 'select' && (
         <SelectStep
-          products={products}
-          productId={productId}
-          quantity={quantity}
-          errors={errors}
-          notice={notice}
-          submitting={submitting}
-          onProductChange={setProductId}
-          onQuantityChange={setQuantity}
+          products={state.products}
+          productId={state.productId}
+          quantity={state.quantity}
+          errors={state.errors}
+          notice={state.notice}
+          submitting={state.submitting}
+          onProductChange={productId => dispatch({ type: 'productSelected', productId })}
+          onQuantityChange={quantity => dispatch({ type: 'quantityChanged', quantity })}
           onSubmit={handleValidate}
         />
       )}
-      {step === 'confirm' && validation && (
+      {view.step === 'confirm' && (
         <ConfirmStep
-          validation={validation}
-          notice={notice}
-          submitting={submitting}
-          onBack={() => setStep('select')}
-          onConfirm={handleConfirm}
+          validation={view.validation}
+          notice={state.notice}
+          submitting={state.submitting}
+          onBack={() => dispatch({ type: 'back' })}
+          onConfirm={() => handleConfirm(view.validation.checkoutId!)}
         />
       )}
-      {step === 'result' && order && <ResultStep order={order} onAgain={handleAgain} />}
+      {view.step === 'result' && <ResultStep order={view.order} onAgain={handleAgain} />}
     </main>
   )
 }
