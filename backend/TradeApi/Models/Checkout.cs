@@ -10,4 +10,6 @@ public class Checkout
     public required decimal UnitPrice { get; init; }
     public required decimal Total { get; init; }
     public required DateTimeOffset ExpiresAt { get; init; }
+    public string? OrderId { get; set; }
+    public object Lock { get; } = new();
 }

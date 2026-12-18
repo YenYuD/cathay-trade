@@ -26,6 +26,7 @@ builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<ProductStore>();
 builder.Services.AddSingleton<CheckoutStore>();
 builder.Services.AddSingleton<OrderService>();
+builder.Services.AddHostedService<CheckoutCleanupService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

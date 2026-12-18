@@ -75,42 +75,51 @@ public class OrderService
             return PlaceOrderResult.Fail(StatusCodes.Status404NotFound, "CHECKOUT_NOT_FOUND", "找不到這筆確認單，請重新檢核");
         }
 
-        if (DateTimeOffset.UtcNow > checkout.ExpiresAt)
+        lock (checkout.Lock)
         {
-            return PlaceOrderResult.Fail(StatusCodes.Status410Gone, "CHECKOUT_EXPIRED", "確認單已過期，請重新檢核");
-        }
-
-        var product = _products.Find(checkout.ProductId);
-        if (product is null)
-        {
-            return PlaceOrderResult.Fail(StatusCodes.Status404NotFound, "CHECKOUT_NOT_FOUND", "找不到這筆確認單，請重新檢核");
-        }
-
-        lock (product.Lock)
-        {
-            if (product.Stock < checkout.Quantity)
+            if (checkout.OrderId is not null)
             {
-                var title = product.Stock == 0 ? "已售完" : $"剩餘名額不足，目前剩 {product.Stock} 張";
-                return PlaceOrderResult.Fail(StatusCodes.Status409Conflict, "INSUFFICIENT_STOCK", title);
+                return PlaceOrderResult.Success(ToResponse(_orders[checkout.OrderId]), created: false);
             }
-            product.Stock -= checkout.Quantity;
+
+            if (DateTimeOffset.UtcNow > checkout.ExpiresAt)
+            {
+                return PlaceOrderResult.Fail(StatusCodes.Status410Gone, "CHECKOUT_EXPIRED", "確認單已過期，請重新檢核");
+            }
+
+            var product = _products.Find(checkout.ProductId);
+            if (product is null)
+            {
+                return PlaceOrderResult.Fail(StatusCodes.Status404NotFound, "CHECKOUT_NOT_FOUND", "找不到這筆確認單，請重新檢核");
+            }
+
+            lock (product.Lock)
+            {
+                if (product.Stock < checkout.Quantity)
+                {
+                    var title = product.Stock == 0 ? "已售完" : $"剩餘名額不足，目前剩 {product.Stock} 張";
+                    return PlaceOrderResult.Fail(StatusCodes.Status409Conflict, "INSUFFICIENT_STOCK", title);
+                }
+                product.Stock -= checkout.Quantity;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var order = new Order
+            {
+                OrderId = NextOrderId(now),
+                UserId = userId,
+                ProductId = checkout.ProductId,
+                ProductName = checkout.ProductName,
+                Quantity = checkout.Quantity,
+                UnitPrice = checkout.UnitPrice,
+                Total = checkout.Total,
+                CreatedAt = now
+            };
+            _orders[order.OrderId] = order;
+            checkout.OrderId = order.OrderId;
+
+            return PlaceOrderResult.Success(ToResponse(order), created: true);
         }
-
-        var now = DateTimeOffset.UtcNow;
-        var order = new Order
-        {
-            OrderId = NextOrderId(now),
-            UserId = userId,
-            ProductId = checkout.ProductId,
-            ProductName = checkout.ProductName,
-            Quantity = checkout.Quantity,
-            UnitPrice = checkout.UnitPrice,
-            Total = checkout.Total,
-            CreatedAt = now
-        };
-        _orders[order.OrderId] = order;
-
-        return PlaceOrderResult.Success(ToResponse(order), created: true);
     }
 
     private string NextOrderId(DateTimeOffset now)

@@ -11,4 +11,14 @@ public class CheckoutStore
 
     public Checkout? Get(string id) => _checkouts.GetValueOrDefault(id);
 
+    public void RemoveExpired(DateTimeOffset now, TimeSpan grace)
+    {
+        foreach (var (id, checkout) in _checkouts)
+        {
+            if (checkout.ExpiresAt + grace < now)
+            {
+                _checkouts.TryRemove(id, out _);
+            }
+        }
+    }
 }
