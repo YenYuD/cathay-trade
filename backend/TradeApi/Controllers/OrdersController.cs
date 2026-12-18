@@ -1,0 +1,25 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TradeApi.Contracts;
+using TradeApi.Services;
+
+namespace TradeApi.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/orders")]
+public class OrdersController : ControllerBase
+{
+    private readonly OrderService _orders;
+
+    public OrdersController(OrderService orders)
+    {
+        _orders = orders;
+    }
+
+    private string UserId => User.FindFirstValue("sub")!;
+
+    [HttpPost("validate")]
+    public ValidateOrderResponse Validate(ValidateOrderRequest request) => _orders.Validate(UserId, request);
+}

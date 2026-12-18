@@ -24,6 +24,8 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<List<UserAccount>>(builder.Configuration.GetSection("Users"));
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<ProductStore>();
+builder.Services.AddSingleton<CheckoutStore>();
+builder.Services.AddSingleton<OrderService>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
