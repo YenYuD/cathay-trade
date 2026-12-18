@@ -24,7 +24,7 @@ export default function SelectStep(props: Props) {
   }
 
   return (
-    <form className="card" onSubmit={handleSubmit}>
+    <form className="card" onSubmit={handleSubmit} noValidate>
       <h2>步驟 1：選擇票種</h2>
       {notice && <p className="notice">{notice}</p>}
       {errors.length > 0 && (
