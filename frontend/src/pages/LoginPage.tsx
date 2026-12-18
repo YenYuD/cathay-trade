@@ -33,7 +33,6 @@ export default function LoginPage() {
     <main className="login">
       <section className="login-intro">
         <h1>2027 投資趨勢論壇</h1>
-        <p className="login-lead">一個下午，四位講者談明年的利率走向、科技產業與資產配置。</p>
         <dl className="login-facts">
           <div>
             <dt>日期</dt>
@@ -45,7 +44,7 @@ export default function LoginPage() {
           </div>
           <div>
             <dt>名額</dt>
-            <dd>VIP 票僅 5 席，含會後講者交流</dd>
+            <dd>VIP 票僅 5 席</dd>
           </div>
         </dl>
       </section>
