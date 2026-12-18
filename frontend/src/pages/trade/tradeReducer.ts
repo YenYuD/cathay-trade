@@ -60,7 +60,6 @@ export function tradeReducer(state: TradeState, action: TradeAction): TradeState
     case 'failed':
       return { ...state, notice: action.message, view: action.backToSelect ? { step: 'select' } : state.view }
     case 'back':
-      return { ...state, view: { step: 'select' } }
     case 'again':
       return { ...state, notice: '', view: { step: 'select' } }
   }
