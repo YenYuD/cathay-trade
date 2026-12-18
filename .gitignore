@@ -1,0 +1,10 @@
+node_modules/
+dist/
+bin/
+obj/
+backend/TradeApi/wwwroot/
+.DS_Store
+.vscode/
+.idea/
+*.local
+*.log
