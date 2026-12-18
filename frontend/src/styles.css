@@ -197,12 +197,6 @@ ul.alert {
   letter-spacing: 0.02em;
 }
 
-.login-lead {
-  max-width: 30em;
-  margin: 0;
-  color: #d5e6de;
-}
-
 .login-facts {
   display: grid;
   gap: 12px;
