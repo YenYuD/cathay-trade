@@ -21,7 +21,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   }, [])
 
   if (state.status === 'loading') {
-    return <p className="page">載入中…</p>
+    return <p className="page loading">載入中…</p>
   }
   if (state.status === 'guest') {
     return <Navigate to="/login" replace />

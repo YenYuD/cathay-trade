@@ -30,17 +30,38 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="page narrow">
-      <h1>2027 投資趨勢論壇購票</h1>
-      <form className="card" onSubmit={handleSubmit}>
-        <h2>登入</h2>
-        {error && <p className="error">{error}</p>}
-        <label>
-          帳號
+    <main className="login">
+      <section className="login-intro">
+        <h1>2027 投資趨勢論壇</h1>
+        <p className="login-lead">一個下午，四位講者談明年的利率走向、科技產業與資產配置。</p>
+        <dl className="login-facts">
+          <div>
+            <dt>日期</dt>
+            <dd>2027 年 3 月 20 日（六）13:30–17:30</dd>
+          </div>
+          <div>
+            <dt>地點</dt>
+            <dd>台北市信義區</dd>
+          </div>
+          <div>
+            <dt>名額</dt>
+            <dd>VIP 票僅 5 席，含會後講者交流</dd>
+          </div>
+        </dl>
+      </section>
+      <form className="panel login-form" onSubmit={handleSubmit}>
+        <h2>登入購票</h2>
+        {error && (
+          <p className="alert alert-error" role="alert">
+            {error}
+          </p>
+        )}
+        <label className="field">
+          <span>帳號</span>
           <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" required />
         </label>
-        <label>
-          密碼
+        <label className="field">
+          <span>密碼</span>
           <input
             type="password"
             value={password}
@@ -49,9 +70,12 @@ export default function LoginPage() {
             required
           />
         </label>
-        <button type="submit" disabled={submitting}>
+        <button type="submit" className="button" disabled={submitting}>
           {submitting ? '登入中…' : '登入'}
         </button>
+        <p className="login-hint">
+          測試帳號 <code>demo</code>，密碼 <code>Demo@1234</code>
+        </p>
       </form>
     </main>
   )
