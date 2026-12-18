@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using TradeApi.Contracts;
 using TradeApi.Infrastructure;
 using TradeApi.Services;
@@ -9,6 +10,7 @@ namespace TradeApi.Controllers;
 
 [ApiController]
 [Authorize]
+[EnableRateLimiting("orders")]
 [Route("api/orders")]
 public class OrdersController : ControllerBase
 {
