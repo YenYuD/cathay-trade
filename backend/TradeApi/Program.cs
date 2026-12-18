@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using TradeApi.Controllers;
@@ -23,6 +24,36 @@ if (Encoding.UTF8.GetByteCount(jwt.Key) < 32)
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<List<UserAccount>>(builder.Configuration.GetSection("Users"));
 builder.Services.AddSingleton<AuthService>();
+builder.Services.AddSingleton<ProductStore>();
+builder.Services.AddSingleton<CheckoutStore>();
+builder.Services.AddSingleton<OrderService>();
+builder.Services.AddHostedService<CheckoutCleanupService>();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("orders", context =>
+    {
+        var key = context.User.FindFirst("sub")?.Value
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromSeconds(10),
+            QueueLimit = 0
+        });
+    });
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "application/problem+json";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            ApiProblem.Details(StatusCodes.Status429TooManyRequests, "TOO_MANY_REQUESTS", "請求過於頻繁，請稍後再試"),
+            (System.Text.Json.JsonSerializerOptions?)null,
+            "application/problem+json",
+            token);
+    };
+});
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -57,7 +88,11 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+    options.InvalidModelStateResponseFactory = _ =>
+        ApiProblem.Create(StatusCodes.Status400BadRequest, "INVALID_REQUEST", "請求格式錯誤");
+});
 
 var app = builder.Build();
 
@@ -66,10 +101,12 @@ app.UseStatusCodePages();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapGet("/healthz", () => "ok");
 app.MapControllers();
+app.MapFallback("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound));
 app.MapFallbackToFile("index.html");
 
 app.Run();
