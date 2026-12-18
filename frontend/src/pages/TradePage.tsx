@@ -14,7 +14,7 @@ export default function TradePage() {
   const navigate = useNavigate()
   const [state, dispatch] = useReducer(tradeReducer, initialTradeState)
   const submittingRef = useRef(false)
-  const { view } = state
+  const { view, products, productId, quantity, errors, notice, submitting } = state
 
   const handleError = useCallback(
     (err: unknown) => {
@@ -57,7 +57,7 @@ export default function TradePage() {
   function handleValidate() {
     return run(async () => {
       try {
-        const result = await api.validate(state.productId, Number(state.quantity))
+        const result = await api.validate(productId, Number(quantity))
         dispatch({ type: 'validated', result })
       } catch (err) {
         handleError(err)
@@ -108,22 +108,22 @@ export default function TradePage() {
       </header>
       {view.step === 'select' && (
         <SelectStep
-          products={state.products}
-          productId={state.productId}
-          quantity={state.quantity}
-          errors={state.errors}
-          notice={state.notice}
-          submitting={state.submitting}
-          onProductChange={productId => dispatch({ type: 'productSelected', productId })}
-          onQuantityChange={quantity => dispatch({ type: 'quantityChanged', quantity })}
+          products={products}
+          productId={productId}
+          quantity={quantity}
+          errors={errors}
+          notice={notice}
+          submitting={submitting}
+          onProductChange={id => dispatch({ type: 'productSelected', productId: id })}
+          onQuantityChange={value => dispatch({ type: 'quantityChanged', quantity: value })}
           onSubmit={handleValidate}
         />
       )}
       {view.step === 'confirm' && (
         <ConfirmStep
           validation={view.validation}
-          notice={state.notice}
-          submitting={state.submitting}
+          notice={notice}
+          submitting={submitting}
           onBack={() => dispatch({ type: 'back' })}
           onConfirm={() => handleConfirm(view.validation.checkoutId!)}
         />
