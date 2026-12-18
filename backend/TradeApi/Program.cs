@@ -102,6 +102,7 @@ app.UseAuthorization();
 
 app.MapGet("/healthz", () => "ok");
 app.MapControllers();
+app.MapFallback("/api/{**path}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound));
 app.MapFallbackToFile("index.html");
 
 app.Run();
