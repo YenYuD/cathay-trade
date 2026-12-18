@@ -12,14 +12,16 @@
 
 | 層 | 技術 |
 |---|---|
-| 前端 | React 19、Vite、TypeScript、react-router-dom（未使用 UI 套件） |
-| 後端 | ASP.NET Core（.NET 10）Web API、Controllers、JwtBearer、RateLimiter、ProblemDetails |
+| 前端 | React 19、TypeScript 7、Vite 8、React Router 7 |
+| 狀態管理 | React 內建 `useReducer`（交易頁的三步驟狀態集中在一個 reducer），未使用 Redux 等狀態管理套件 |
+| 樣式 | 純 CSS（CSS 變數管理配色，支援手機版），未使用 UI 套件 |
+| 後端 | ASP.NET Core（.NET 10 LTS）Web API、Controllers、JwtBearer、RateLimiter、ProblemDetails |
 | 資料 | 記憶體（in-memory），不使用資料庫 |
 | 部署 | 單一 Docker 容器（後端同時提供前端靜態檔），部署於 Render |
 
 ## 本機啟動
 
-需要 .NET 10 SDK 與 Node.js 22。
+需要 Node.js 22，以及 .NET 10 SDK（或較新的 SDK 加上 .NET 10 的 ASP.NET Core runtime）。
 
 ```bash
 cd backend/TradeApi
