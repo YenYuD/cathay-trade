@@ -88,7 +88,11 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+    options.InvalidModelStateResponseFactory = _ =>
+        ApiProblem.Create(StatusCodes.Status400BadRequest, "INVALID_REQUEST", "請求格式錯誤");
+});
 
 var app = builder.Build();
 
